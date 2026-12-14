@@ -1,55 +1,31 @@
-## Interface: 120100
+## Interface: 16001, 120105
 ## Title: BazChat
-## Notes: A modern, polished chat replacement that mirrors Blizzard's default, with copy-paste, compact channels, and timestamps.
+## Notes: A chat window that looks the way you want: timestamps in their own column, short channel names, copy, and chat that's still there after a reload.
 ## Author: Baz4k
-## Version: 006
-## X-License: GPL v2
-## Category: Baz Suite
-## X-Category: Chat & Communication
+## Version: 007
+## X-License: GPL-2.0-or-later
+## X-Copyright: Copyright (C) 2026 Baz Studios LLC
+## X-Website: https://github.com/BazAddons/BazChat
 ## X-Curse-Project-ID: 1530174
-## Dependencies: BazCore
-## IconTexture: 2056011
-## SavedVariables: BazChatDB
+## Category: Chat & Communication
+## SavedVariables: BazChatDB, BazErrorsDB
+## SavedVariablesPerCharacter: BazChatHistory, BazChatWhispers
+## OptionalDeps: LibSharedMedia-3.0
+## IconTexture: Interface\Icons\INV_Letter_15
 
-# Core - addon registration, slash commands, module registry, shared
-# chat-frame helpers.
-Core\Init.lua
-Core\Modules.lua
-Core\Frames.lua
-
-# Replica - own the chat frames end-to-end. Each module is
-# focused on one concern; Window.lua is the lifecycle root that
-# composes them into a working chat window.
-#   HideDefault   - hide Blizzard's default chat scaffolding
-#   BazChat.xml   - frame templates (BazChatFrameTemplate, etc.)
-#   Chrome.lua    - NineSlice frame chrome
-#   Tabs.lua      - shared TabSystem strip, chat-type binding, Trade detect
-#   AutoHide.lua  - tri-state fade for scrollbar + tab strip
-#   Channels.lua    - per-tab channel routing + right-click channel popup
-#   Persistence.lua - chat history saved across /reload + relog
-#   Window.lua      - SMF lifecycle, dock, ApplySettings (composes the above)
-#   History.lua     - persistent typed-message up/down arrow history
-#   TabDrag.lua     - hold-2s drag-to-reorder for tabs
-#   Init.lua        - bootstrap on PLAYER_LOGIN
-Replica\HideDefault.lua
-Replica\BazChat.xml
-Replica\Chrome.lua
-Replica\Tabs.lua
-Replica\AutoHide.lua
-Replica\Channels.lua
-Replica\Persistence.lua
-Replica\Timestamps.lua
-Replica\TimestampOverlay.lua
-Replica\ChannelNames.lua
-Replica\SettingsSpec.lua
-Replica\Window.lua
-Replica\History.lua
-Replica\TabDrag.lua
-Replica\CopyChat.lua
-Replica\CombatLog.lua
-Replica\Init.lua
-
-# Options + docs
-Options\Settings.lua
-Options\TabsPage.lua
+Libs/BazSettings.lua
+Libs/BazLauncher.lua
+Libs/BazShared.lua
+Libs/BazSkin.lua
+Libs/BazHost.lua
+Core.lua
+Settings.lua
+Format.lua
+History.lua
+Capture.lua
+Window.lua
+Whispers.lua
+Copy.lua
+Options.lua
+Launcher.lua
 UserGuide.lua

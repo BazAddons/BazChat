@@ -1,10 +1,16 @@
 package-as: BazChat
+
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
+
 ignore:
   - .git
+  - .github
   - .gitignore
+  - .gitattributes
   - .pkgmeta
-  - LICENSE
+  - .release
+  - tests
+  - README.md
   - CHANGELOG.md
