@@ -1,5 +1,11 @@
 # BazChat
 
+## 009: Tidier whisper windows
+
+- The messages and the input box sit the same distance from every edge of a whisper window, with clear space between the newest message and the input.
+- The close button fits inside the title bar, lined up with the input box, and the minimize button sits level beside it.
+- The minimap button's tooltip uses the same words as every other Baz addon's.
+
 ## 008: Whispers and typing
 
 **Whisper tabs.** A whisper window you put away waits as a tab on top of the chat window, in the game's own tab style. A tab with a new whisper turns gold and pulses until you open it. The tabs fade with the chat window.

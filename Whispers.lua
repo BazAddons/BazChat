@@ -32,7 +32,16 @@ local EVENTS = {
 }
 
 local WIDTH, HEIGHT = 320, 340
-local TITLE, INPUT, PAD = 26, 28, 8
+local TITLE, INPUT = 26, 30
+-- One inset from every window edge for the messages and the input, deep
+-- enough to clear the frame's border; the gap between the newest message
+-- and the input; the room the resize grip takes in the corner; and the
+-- text's inset inside the rounded input (its corner radius).
+local EDGE, ABOVE_INPUT, GRIP = 16, 12, 14
+local INPUT_TEXT = INPUT / 2
+-- The title bar's controls: their size, the line through the middle of the
+-- bar they center on, and the gap between them.
+local CONTROL, TITLE_MID, CONTROL_GAP = 18, 12, 4
 local BUBBLE_X, BUBBLE_Y, RADIUS = 9, 6, 9
 -- A time under a bubble: its gap from the bubble, the room it takes, and
 -- how far in from the bubble's corner it sits (clear of the rounding).
@@ -247,9 +256,9 @@ function Whispers:Dress(win)
     local alpha = tonumber(host:Get("bgOpacity")) or 0.75
     Window.Dress(win, look, alpha)
     if win.minimalBg then win.minimalBg:SetAlpha(alpha * 0.8) end
+    -- Inside the corner, on the title bar's middle, lined up with the input.
     win.close:ClearAllPoints()
-    if look == "game" then win.close:SetPoint("TOPRIGHT", win, "TOPRIGHT", 1, 0)
-    else win.close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -2, -1) end
+    win.close:SetPoint("RIGHT", win, "TOPRIGHT", -EDGE, -TITLE_MID)
     Window.StyleBoxFont(win.input)
     Window.StyleText(win.input.placeholder)
     win.input.placeholder:SetShadowOffset(0, 0)
@@ -288,31 +297,40 @@ local function Build(key)
     win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePosition(self) end)
 
     win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    win.title:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -6)
-    win.title:SetPoint("TOPRIGHT", win, "TOPRIGHT", -52, -6)
     win.title:SetJustifyH("LEFT")
 
     win.close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
+    win.close:SetSize(CONTROL, CONTROL)
     win.close:SetScript("OnClick", function() Whispers:Close(key) end)
     -- Put away: the window waits as a name above the chat window.
     win.away = CreateFrame("Button", nil, win)
-    win.away:SetSize(20, 20)
-    win.away:SetPoint("RIGHT", win.close, "LEFT", -2, 0)
-    win.away.text = win.away:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    win.away.text:SetPoint("CENTER", 0, 2)
-    win.away.text:SetText("-")
+    win.away:SetSize(CONTROL, CONTROL)
+    win.away:SetPoint("RIGHT", win.close, "LEFT", -CONTROL_GAP, 0)
+    -- A drawn bar rather than a "-", which sits on the font's baseline.
+    win.away.bar = win.away:CreateTexture(nil, "OVERLAY")
+    win.away.bar:SetSize(8, 2)
+    win.away.bar:SetPoint("CENTER")
+    win.away.bar:SetColorTexture(1, 0.82, 0)
     win.away:SetScript("OnClick", function() Whispers:PutAway(key) end)
     win.away:SetScript("OnEnter", function(self)
+        self.bar:SetColorTexture(1, 1, 1)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Put away", 1, 1, 1)
         GameTooltip:AddLine("Waits as a name above the chat window.", nil, nil, nil, true)
         GameTooltip:Show()
     end)
-    win.away:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    win.away:SetScript("OnLeave", function(self)
+        self.bar:SetColorTexture(1, 0.82, 0)
+        GameTooltip:Hide()
+    end)
+
+    -- The name, in from the left edge as far as the X is from the right.
+    win.title:SetPoint("LEFT", win, "TOPLEFT", EDGE, -TITLE_MID)
+    win.title:SetPoint("RIGHT", win.away, "LEFT", -CONTROL_GAP, 0)
 
     win.area = CreateFrame("Frame", nil, win)
-    win.area:SetPoint("TOPLEFT", win, "TOPLEFT", PAD + 2, -(TITLE + 6))
-    win.area:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(PAD + 2), INPUT + PAD + 10)
+    win.area:SetPoint("TOPLEFT", win, "TOPLEFT", EDGE, -(TITLE + 6))
+    win.area:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -EDGE, EDGE + INPUT + ABOVE_INPUT)
     win.area:SetClipsChildren(true)
     win.area:EnableMouse(true)
     win.area:EnableMouseWheel(true)
@@ -335,17 +353,17 @@ local function Build(key)
     win.newer:Hide()
 
     local input = CreateFrame("EditBox", nil, win)
-    input:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", PAD + 2, PAD)
-    input:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(PAD + 16), PAD)
+    input:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", EDGE, EDGE)
+    input:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -EDGE, EDGE)
     input:SetHeight(INPUT)
     input:SetAutoFocus(false)
     input:SetFontObject(ChatFontNormal)
     input:SetMaxLetters(255)
-    input:SetTextInsets(10, 10, 0, 0)
+    input:SetTextInsets(INPUT_TEXT, INPUT_TEXT, 0, 0)
     input.shape = Skin.CreateRounded(input, INPUT / 2)
     input.shape:SetColor(0, 0, 0, 0.45)
     input.placeholder = input:CreateFontString(nil, "OVERLAY")
-    input.placeholder:SetPoint("LEFT", 10, 0)
+    input.placeholder:SetPoint("LEFT", INPUT_TEXT, 0)
     input.placeholder:SetTextColor(0.5, 0.5, 0.5)
     local function Placeholder()
         input.placeholder:SetShown(input:GetText() == "" and not input:HasFocus())
@@ -373,8 +391,9 @@ local function Build(key)
     win.input = input
 
     local grip = CreateFrame("Button", nil, win)
-    grip:SetSize(16, 16)
-    grip:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -2, 2)
+    -- Tucked into the corner, diagonal to the input's rounded end.
+    grip:SetSize(GRIP, GRIP)
+    grip:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(EDGE - GRIP), EDGE - GRIP)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")

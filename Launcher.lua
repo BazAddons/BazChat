@@ -9,10 +9,8 @@ host.launcher = private.BazLauncher:Create({
     name = "BazChat", icon = "Interface\\Icons\\INV_Letter_15",
     version = function() return host.version end,
     store = function() return BazChatDB end,
-    click = function(button)
-        if button == "RightButton" then host.Copy:Open() else host:ShowOptions() end
-    end,
-    hints = { "Click for settings", "Right-click to copy chat" },
+    settings = function() host:ShowOptions() end,
+    rightClick = { "copy chat", function() host.Copy:Open() end },
 })
 host.launcher:AddToSettings(host.settingsSpec)
 host:OnInitialize(function() host.launcher:Initialize() end)
