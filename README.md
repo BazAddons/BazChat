@@ -1,5 +1,7 @@
 # BazChat
 
+[![Forever 1.60.1](https://img.shields.io/badge/Forever-1.60.1-c69b3a)](https://www.curseforge.com/wow/addons/bazchat) [![Retail 12.1.7](https://img.shields.io/badge/Retail-12.1.7-0074e0)](https://www.curseforge.com/wow/addons/bazchat) [![Latest Release](https://img.shields.io/github/release-date/BazAddons/BazChat?label=Latest%20Release&color=2ea44f)](https://github.com/BazAddons/BazChat/releases/latest) [![website bazaddons.com](https://img.shields.io/badge/website-bazaddons.com-e8590c)](https://bazaddons.com)
+
 A chat window that looks the way you want: timestamps in their own column, short channel names, copy, and chat that's still there after a reload.
 
 - **Three looks:** the game's own frame, a slim copper border, or minimal: just the text, with the tabs and background showing while you point at chat.

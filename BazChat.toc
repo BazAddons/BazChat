@@ -1,4 +1,4 @@
-## Interface: 16001, 120105
+## Interface: 16001, 120107
 ## Title: BazChat
 ## Notes: A chat window that looks the way you want: timestamps in their own column, short channel names, copy, and chat that's still there after a reload.
 ## Author: Baz4k
