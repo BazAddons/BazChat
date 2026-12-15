@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 -- Part of BazLib (github.com/BazAddons/BazLib). Edit it there, then run
 -- sync.py to copy it into each addon; never edit an addon's copy.
 -- Embedded separately by each addon: each addon gets its own button.

@@ -175,7 +175,7 @@ check(next(BazChatHistory) == nil, "turning history off clears it")
 -- Looks.
 host:Set("look", "game")
 check(frame.game and frame.game.layout == "ButtonFrameTemplateNoPortrait" and frame.game:IsShown(), "game frame look")
-check(ChatFrame1EditBox.points[1][5] == 4, "game frame: input text centered in its box")
+check(ChatFrame1EditBox.points[1][5] == 2, "game frame: input text centered in its dark space")
 check(frame:GetHeight() == Window.HeightFor(tonumber(host:Get("lines"))) and Window.LinesFor(frame:GetHeight()) == tonumber(host:Get("lines")),
     "game frame: room above the divider, still whole lines")
 host:Set("timestamps", "none")
@@ -408,6 +408,35 @@ check(TestSent[2] == "BN" and TestSent[3] == 7, "answered through Battle.net")
 -- /bazchat w Name starts one.
 host:Command("w Varian")
 check(Whispers:Window("p:varian") and Whispers:Window("p:varian"):IsShown(), "w Name opens a window")
+-- The input boxes follow the chosen font size.
+host:Set("fontSize", 17)
+check(select(2, ChatFrame1EditBox:GetFont()) == 17, "chat box: chosen font size")
+host:Set("fontSize", 13)
+-- A line sent from the chat window's box is kept for the next session.
+ChatFrame1EditBox:AddHistoryLine("/wave")
+check(BazChatDB.typed and BazChatDB.typed[#BazChatDB.typed] == "/wave", "chat: typed line kept")
+-- What's typed comes back with Up, kept with the conversation.
+local varian = Whispers:Window("p:varian")
+varian.input:SetText("For the Alliance")
+varian.input.scripts.OnEnterPressed(varian.input)
+check(BazChatWhispers["p:varian"].typed[1] == "For the Alliance", "whisper: typed line kept")
+varian.input.scripts.OnArrowPressed(varian.input, "UP")
+check(varian.input:GetText() == "For the Alliance", "whisper: Up brings it back")
+varian.input.scripts.OnArrowPressed(varian.input, "DOWN")
+check(varian.input:GetText() == "", "whisper: Down goes back to the new line")
+-- /bazchat test: a pretend conversation waits as an unread tab, sends
+-- nothing, and leaves nothing behind once closed.
+local sentBefore = TestSent
+host:Command("test")
+local docked = Whispers.Docked()
+check(docked[#docked] == "p:bazbot (test)" and Whispers.Flashing("p:bazbot (test)"), "test: an unread tab waits")
+Whispers:Open("p:bazbot (test)", true)
+local sample = Whispers:Window("p:bazbot (test)")
+sample.input:SetText("hello")
+sample.input.scripts.OnEnterPressed(sample.input)
+check(TestSent == sentBefore, "test: nothing is sent")
+Whispers:Close("p:bazbot (test)")
+check(BazChatWhispers["p:bazbot (test)"] == nil, "test: nothing is kept")
 Whispers:Forget()
 check(next(BazChatWhispers) == nil and not thrall:IsShown(), "forgotten")
 host:Set("whisperWindows", false)

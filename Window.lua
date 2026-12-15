@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazChat: the window
 --
@@ -94,6 +94,19 @@ local function StyleText(fs)
     fs:SetSpacing(tonumber(host:Get("lineSpacing")) or 0)
 end
 Window.StyleText = StyleText
+
+-- An input box in the chosen font and size, with the game's "Say:" label
+-- and the like beside the text to match.
+local function StyleBoxFont(box)
+    local file, size = FontFile(), tonumber(host:Get("fontSize")) or 13
+    if box.SetFont then box:SetFont(file, size, "") end
+    local name = box.GetName and box:GetName()
+    for _, part in ipairs({ box.header, box.headerSuffix, box.prompt,
+        name and _G[name .. "Header"], name and _G[name .. "HeaderSuffix"], name and _G[name .. "Prompt"] }) do
+        if part and part.SetFont then part:SetFont(file, size, "") end
+    end
+end
+Window.StyleBoxFont = StyleBoxFont
 
 -- The height of one line and the width of the time column, for the
 -- current font, size and time style.
@@ -592,8 +605,16 @@ local function Typing()
 end
 
 -- Only pointing at chat brings the frame back: typing leaves it as it is.
+-- Other frames that count as chat for fading, such as the whisper tabs.
+local awakeFrames = {}
+function Window.AddAwake(other) awakeFrames[#awakeFrames + 1] = other end
+
 function Window.Awake()
-    return not Fades() or frame:IsMouseOver()
+    if not Fades() or frame:IsMouseOver() then return true end
+    for _, other in ipairs(awakeFrames) do
+        if other:IsVisible() and other:IsMouseOver() then return true end
+    end
+    return false
 end
 
 function Window.FadeLevel() return fadeLevel end
@@ -665,6 +686,72 @@ function Window:FadeMessages(elapsed)
     end
 end
 
+-- Typed lines come back with Up and Down, without holding Alt, and are
+-- kept across reloads: the last RECALL lines, in list, a table kept in
+-- saved variables. The game adds each line it sends to the box's history;
+-- BazChat copies it into the list as it does, and walks the list itself
+-- (its own step runs after the game's, so it has the last word). Arrows
+-- reach the box only out of the game's Alt mode, which is set again each
+-- time the box takes focus.
+local RECALL = 50
+local function Recall(box, key)
+    local list = box.bazRecall
+    if not list or #list == 0 then return end
+    -- The game's name suggestions have the arrows while they're up.
+    local suggest = AutoCompleteBox
+    if suggest and suggest:IsShown() and suggest.parent == box then return end
+    local at = box.bazRecallAt
+    if key == "UP" then
+        if not at then box.bazDraft = box:GetText() end
+        at = math.max(1, (at or #list + 1) - 1)
+    elseif key == "DOWN" then
+        if not at then return end
+        at = at + 1
+        if at > #list then at = nil end
+    else
+        return
+    end
+    box.bazRecallAt = at
+    local text = at and list[at] or box.bazDraft or ""
+    box:SetText(text)
+    box:SetCursorPosition(#text)
+end
+
+function Window.Remember(box, list)
+    if not box or type(list) ~= "table" then return end
+    if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
+    if box.SetHistoryLines then box:SetHistoryLines(RECALL) end
+    box.bazRecall = list
+    if box.bazRecallHooked then return end
+    box.bazRecallHooked = true
+    hooksecurefunc(box, "AddHistoryLine", function(self, text)
+        self.bazRecallAt, self.bazDraft = nil, nil
+        local kept = self.bazRecall
+        if self.bazReplaying or not kept or type(text) ~= "string" or text == "" then return end
+        if issecretvalue and issecretvalue(text) then return end
+        if kept[#kept] ~= text then kept[#kept + 1] = text end
+        while #kept > RECALL do table.remove(kept, 1) end
+    end)
+    box:HookScript("OnArrowPressed", Recall)
+    box:HookScript("OnEditFocusGained", function(self)
+        if self.SetAltArrowKeyMode then self:SetAltArrowKeyMode(false) end
+    end)
+    box:HookScript("OnEditFocusLost", function(self) self.bazRecallAt, self.bazDraft = nil, nil end)
+    box.bazReplaying = true
+    for _, text in ipairs(list) do box:AddHistoryLine(text) end
+    box.bazReplaying = nil
+end
+
+-- What was typed in the chat window's input box.
+function Window.Typed()
+    local list = host:Get("typed")
+    if type(list) ~= "table" then
+        list = {}
+        host:Set("typed", list)
+    end
+    return list
+end
+
 -- The input box's look. The game's box art is made invisible in every
 -- look (alpha, so the game showing its focus art again changes nothing):
 --   copper   a dark strip with a copper line along its top that brightens
@@ -691,6 +778,9 @@ function Window:StyleInput(box)
     end
     local look = host:Get("look")
     local focused = box:HasFocus()
+    -- Again each time: the game sets the box's font from its own chat
+    -- settings when they change.
+    StyleBoxFont(box)
     local name = box:GetName() or ""
     for _, part in ipairs(GAME_ART) do
         local art = _G[name .. part]
@@ -716,7 +806,10 @@ function Window:PlaceInput(box)
     self:StyleInput(box)
     -- Centered in the space between the divider and the frame's bottom
     -- edge, which in the game frame is thicker than the divider is tall.
-    local lift = host:Get("look") == "game" and 4 or 0
+    -- Measured in the game look: lifted 4, the capitals sat about 2 above
+    -- the middle of the dark space (the text is centered on the box by
+    -- its full line, descenders included), so it's lifted 2.
+    local lift = host:Get("look") == "game" and 2 or 0
     box:ClearAllPoints()
     box:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 2, lift)
     box:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, lift)
@@ -934,6 +1027,9 @@ host:OnSettingChanged(function(key)
     if not frame then return end
     if key == "look" or key == "bgOpacity" or key == "locked" or key == "fade" or key == "*" then Window:ApplyLook() end
     if LAYOUT[key] or key == "shortChannels" or key == "*" then Window:Layout() end
+    if key == "fontFace" or key == "fontSize" or key == "*" then
+        for box in pairs(styled) do Window:StyleInput(box) end
+    end
     if key == "position" and not host:Get("position") then Place() end
 end)
 

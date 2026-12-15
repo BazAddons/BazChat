@@ -1,5 +1,19 @@
 # BazChat
 
+## 008: Whispers and typing
+
+**Whisper tabs.** A whisper window you put away waits as a tab on top of the chat window, in the game's own tab style. A tab with a new whisper turns gold and pulses until you open it. The tabs fade with the chat window.
+
+**Up and Down bring back what you typed.** In the chat window and in whisper windows, without holding Alt. The last 50 lines are kept across reloads, and each whisper window remembers its own.
+
+**Your font in the input box.** The chat window's input box, its "Say:" label and the whisper windows' input boxes use the font and size you chose for BazChat.
+
+**Roomier whisper windows.** Times sit a little further under their messages and clear of the rounded corners, with more space above the input box.
+
+**Try it.** `/bazchat test` shows a pretend whisper as a tab, so you can see the tabs and the window without anyone whispering you. Nothing is sent.
+
+The input box's text is centered in the game look, and BazChat is now under the MIT License.
+
 ## 007: A new BazChat
 
 BazChat has been rebuilt from the ground up. It stands on its own now: nothing else to install. Settings start fresh.

@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazChat: host
 --
@@ -14,7 +14,7 @@ BazChat = private.BazHost:Create({
     db = "BazChatDB",
     -- /bchat is what earlier versions answered to; it still works.
     slash = { "/bazchat", "/bchat" },
-    keep = { "position", "schema", "gameTimestamps", "whisperPositions", "tabOrder" },
+    keep = { "position", "schema", "gameTimestamps", "whisperPositions", "tabOrder", "typed" },
     -- Version 007 started over: settings saved by an earlier version are
     -- in a shape this one doesn't use, so they're cleared once.
     migrate = function(db)

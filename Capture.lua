@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazChat: taking messages from the game's chat windows
 --
@@ -85,6 +85,7 @@ local function StepAside(frame, window)
         host.Window:PlaceInput(box)
         box:HookScript("OnShow", function(self) host.Window:PlaceInput(self) end)
     end
+    if box then host.Window.Remember(box, host.Window.Typed()) end
 end
 
 -- Starts taking messages; handler(tabID, text, r, g, b).

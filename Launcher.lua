@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazChat: where its settings open from (BazLib's launcher): a minimap
 -- button, the addon compartment menu, or off.

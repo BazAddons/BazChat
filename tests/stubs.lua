@@ -113,13 +113,22 @@ function Object:CreateAnimation(kind) local a = New(kind or "Animation", self); 
 function Object:GetRegions() end
 function Object:GetChildren() end
 
-function CreateFrame(kind, name, parent)
+function CreateFrame(kind, name, parent, template)
     local frame = New(kind or "Frame", parent)
     frame.name = name
     if name then _G[name] = frame end
+    -- The game's tab templates bring their art and label.
+    if template and template:find("TabButtonTemplate") then
+        for _, key in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive" }) do
+            frame[key] = New("Texture", frame)
+        end
+        frame.Text = New("FontString", frame)
+        frame.SetText = function(self, text) self.Text:SetText(text) end
+    end
     frames[#frames + 1] = frame
     return frame
 end
+function PanelTemplates_TabResize(tab) tab:SetWidth(80) end
 function CreateFont(name) local f = New("Font"); if name then _G[name] = f end return f end
 function TestFire(event, ...)
     for _, frame in ipairs(frames) do

@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 local host = BazChat
 
 -- **words** show in gold; {setting:key} is a setting's name, read from

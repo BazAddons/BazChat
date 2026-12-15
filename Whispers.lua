@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazChat: whisper windows
 --
@@ -34,8 +34,12 @@ local EVENTS = {
 local WIDTH, HEIGHT = 320, 340
 local TITLE, INPUT, PAD = 26, 28, 8
 local BUBBLE_X, BUBBLE_Y, RADIUS = 9, 6, 9
+-- A time under a bubble: its gap from the bubble, the room it takes, and
+-- how far in from the bubble's corner it sits (clear of the rounding).
+local TIME_GAP, TIME_ROW, TIME_IN = 4, 20, RADIUS
 local MINE, THEIRS = { 0.16, 0.45, 0.96 }, { 0.24, 0.24, 0.26 }
 local GROUP_GAP = 300   -- seconds: a longer pause starts a new group
+local TEST = "p:bazbot (test)"   -- /bazchat test's pretend conversation
 
 local windows = {}   -- [key] = window frame
 local live = {}      -- [key] = { list, bnID, display }: this session's view
@@ -196,11 +200,11 @@ function Whispers:Render(key)
         -- Where one side's run ends (or a long pause), a time underneath.
         local ends = not newer or newer.me ~= entry.me or (newer.t or 0) - (entry.t or 0) > GROUP_GAP
         local timeText = ends and style and entry.t and Format.Time(entry.t, style) or ""
-        if newer and newer.me ~= entry.me then y = y + 4 end
-        if timeText ~= "" then y = y + 13 end
+        if newer and newer.me ~= entry.me then y = y + 6 end
+        if timeText ~= "" then y = y + TIME_ROW end
         bubble.time:SetText(timeText)
         bubble.time:ClearAllPoints()
-        bubble.time:SetPoint("TOP" .. side, bubble, "BOTTOM" .. side, entry.me and -4 or 4, -1)
+        bubble.time:SetPoint("TOP" .. side, bubble, "BOTTOM" .. side, entry.me and -TIME_IN or TIME_IN, -TIME_GAP)
         bubble:SetSize(width + BUBBLE_X * 2, height + BUBBLE_Y * 2)
         bubble:ClearAllPoints()
         bubble:SetPoint("BOTTOM" .. side, win.area, "BOTTOM" .. side, 0, y)
@@ -246,12 +250,17 @@ function Whispers:Dress(win)
     win.close:ClearAllPoints()
     if look == "game" then win.close:SetPoint("TOPRIGHT", win, "TOPRIGHT", 1, 0)
     else win.close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -2, -1) end
-    win.input.placeholder:SetFontObject(ChatFontNormal)
+    Window.StyleBoxFont(win.input)
+    Window.StyleText(win.input.placeholder)
+    win.input.placeholder:SetShadowOffset(0, 0)
+    win.input.placeholder:SetTextColor(0.5, 0.5, 0.5)
 end
 
 local function Send(key, text)
     local saved = Store()[key]
     if not saved or text == "" then return end
+    -- The pretend conversation sends nothing: the line just shows.
+    if key == TEST then return Whispers:Add(key, { t = time(), text = text, me = true }) end
     if saved.bn then
         local view = Live(key)
         local id = view.bnID or FindFriend(saved.name)
@@ -303,7 +312,7 @@ local function Build(key)
 
     win.area = CreateFrame("Frame", nil, win)
     win.area:SetPoint("TOPLEFT", win, "TOPLEFT", PAD + 2, -(TITLE + 6))
-    win.area:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(PAD + 2), INPUT + PAD + 6)
+    win.area:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(PAD + 2), INPUT + PAD + 10)
     win.area:SetClipsChildren(true)
     win.area:EnableMouse(true)
     win.area:EnableMouseWheel(true)
@@ -344,8 +353,16 @@ local function Build(key)
     input:SetScript("OnEnterPressed", function(self)
         local text = self:GetText()
         self:SetText("")
+        if text ~= "" then self:AddHistoryLine(text) end
         Send(key, text)
     end)
+    -- Up and Down bring back what was typed to this person, kept with the
+    -- conversation.
+    local saved = Store()[key]
+    if saved then
+        saved.typed = type(saved.typed) == "table" and saved.typed or {}
+        Window.Remember(input, saved.typed)
+    end
     input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     input:SetScript("OnEditFocusGained", function(self) Whispers.focused = self; Placeholder() end)
     input:SetScript("OnEditFocusLost", function(self)
@@ -376,16 +393,26 @@ function Whispers:Window(key) return windows[key] end
 -- Waiting above the chat window
 ---------------------------------------------------------------------------
 
+-- Each waiting conversation is a tab on top of the chat window, the game's
+-- own top tab (the Appearances window's "Items"). An unread one wears the
+-- tab's raised gold look and its name pulses; it stays clickable.
+local function TabLook(tab, raised)
+    if tab.raised == raised then return end
+    tab.raised = raised
+    for _, part in ipairs({ tab.Left, tab.Middle, tab.Right }) do part:SetShown(not raised) end
+    for _, part in ipairs({ tab.LeftActive, tab.MiddleActive, tab.RightActive }) do part:SetShown(raised) end
+    tab.Text:ClearAllPoints()
+    tab.Text:SetPoint("CENTER", tab, "CENTER", 0, raised and -4 or -8)
+end
+
 local function DockButton(index)
     dock.buttons = dock.buttons or {}
     local button = dock.buttons[index]
     if button then return button end
-    button = CreateFrame("Button", nil, dock)
-    button:SetHeight(20)
+    button = CreateFrame("Button", nil, dock, "PanelTopTabButtonTemplate")
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    button.shape = Skin.CreateRounded(button, 10)
-    button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    button.text:SetPoint("CENTER", 0, 0)
+    button:SetScript("OnEvent", nil)
+    button:SetScript("OnShow", nil)
     button:SetScript("OnClick", function(self, mouse)
         if mouse == "RightButton" then Whispers:Close(self.key)
         else Whispers:Open(self.key, true) end
@@ -397,29 +424,43 @@ local function DockButton(index)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button.raised = nil
+    TabLook(button, false)
     dock.buttons[index] = button
     return button
 end
 
--- A name flashes (gently, between gray and the whisper color) until it's
--- opened.
+-- The tabs fade with the chat window's frame, except an unread one, which
+-- stays in full view until it's opened.
 local flashing = {}
 local function UpdateDock()
     if not dock then
         local chat = Window:Frame()
         if not chat then return end
         dock = CreateFrame("Frame", nil, chat)
-        dock:SetSize(10, 20)
-        dock:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", 4, 3)
+        dock:SetSize(10, 26)
+        dock:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", 10, 4)
+        -- Behind the chat window, the way a panel's tabs tuck under its
+        -- border: one stratum below the window, so all of its frame and
+        -- border draw over the tabs.
+        local below = { MEDIUM = "LOW", HIGH = "MEDIUM", DIALOG = "HIGH", FULLSCREEN = "DIALOG",
+            FULLSCREEN_DIALOG = "FULLSCREEN", TOOLTIP = "FULLSCREEN_DIALOG", LOW = "BACKGROUND" }
+        dock:SetFrameStrata(below[chat:GetFrameStrata()] or "BACKGROUND")
+        if Window.AddAwake then Window.AddAwake(dock) end
         dock:SetScript("OnUpdate", function(self, elapsed)
             self.clock = (self.clock or 0) + elapsed
             local glow = (math.sin(self.clock * 4) + 1) / 2
+            local fade = Window.FadeLevel and Window.FadeLevel() or 1
             for _, button in ipairs(self.buttons or {}) do
                 if button:IsShown() then
-                    if flashing[button.key] then
-                        button.shape:SetColor(0.24 + 0.5 * glow, 0.24 + 0.2 * glow, 0.26 + 0.5 * glow, 1)
+                    local unread = flashing[button.key]
+                    TabLook(button, unread and true or false)
+                    if unread then
+                        button.Text:SetTextColor(1, 0.82 + 0.18 * glow, 0.3 + 0.7 * glow)
+                        button:SetAlpha(1)
                     else
-                        button.shape:SetColor(THEIRS[1], THEIRS[2], THEIRS[3], 0.9)
+                        button.Text:SetTextColor(1, 0.82, 0)
+                        button:SetAlpha(fade)
                     end
                 end
             end
@@ -429,15 +470,15 @@ local function UpdateDock()
     for i, key in ipairs(docked) do
         local button = DockButton(i)
         button.key = key
-        button.text:SetText(Whispers.Title(key))
-        local width = math.ceil(button.text:GetStringWidth()) + 20
-        button:SetWidth(width)
+        button:SetText(Whispers.Title(key))
+        PanelTemplates_TabResize(button, 0, nil, nil, 160)
         button:ClearAllPoints()
         button:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x, 0)
         button:Show()
-        x = x + width + 4
+        x = x + button:GetWidth() + 3
     end
     for i = #docked + 1, #(dock.buttons or {}) do dock.buttons[i]:Hide() end
+    dock:SetWidth(math.max(10, x))
     dock:SetShown(#docked > 0)
 end
 Whispers.UpdateDock = UpdateDock
@@ -477,6 +518,7 @@ function Whispers:Close(key)
     if windows[key] then windows[key]:Hide() end
     Undock(key)
     UpdateDock()
+    if key == TEST then Store()[key], live[key] = nil, nil end
 end
 
 function Whispers.Docked() return docked end
@@ -574,6 +616,30 @@ function Whispers:Start()
         hooksecurefunc("ChatEdit_InsertLink", InsertLink)
     end
 end
+
+-- /bazchat test: a pretend conversation, waiting as an unread tab, to see
+-- the tabs and the window without anyone whispering. Nothing is sent, and
+-- it isn't kept: close it with a right-click on its tab.
+host:AddCommand("test", "show a sample whisper tab and window", function()
+    if not On() then return host:Print("Whisper windows are off. Turn them on in settings, on the Whispers page.") end
+    local key, name = TEST, "Bazbot (test)"
+    Conversation(key, name, false)
+    local view = Live(key)
+    if #view.list == 0 then
+        local now = time()
+        for i, line in ipairs({
+            { false, "Hi! Are you at Sentinel Hill? Could you invite me so I can use a summoning scroll?", -840 },
+            { false, "Thank you!", -830 },
+            { true, "Sorry, I was away for a moment", -10 },
+            { true, "Sending the invite now", -5 },
+            { false, "You're the best. See you in Westfall!", 0 },
+        }) do
+            view.list[i] = { t = now + line[3], text = line[2], me = line[1] }
+        end
+    end
+    Whispers:PutAway(key, true)
+    host:Print("A sample whisper is waiting as a tab above the chat window. Click it to open it, right-click it to close it.")
+end)
 
 -- /bazchat w Name: a window for a character, to start a conversation.
 host:AddCommand("w", "open a whisper window: w Name", function(name)
