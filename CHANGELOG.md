@@ -1,5 +1,12 @@
 # BazChat
 
+## 010: Retail look
+
+- On Retail, the chat window has the same metal frame as on Forever, in gray to match Retail's own windows. Forever looks the same as before.
+- The resize grip moved to the top right corner.
+- When the window is locked, the Copy button slides over into the corner the grip leaves.
+- The settings window and the BazSkin trim are gray on Retail.
+
 ## 009: Tidier whisper windows
 
 - The messages and the input box sit the same distance from every edge of a whisper window, with clear space between the newest message and the input.

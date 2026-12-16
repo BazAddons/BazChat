@@ -12,8 +12,8 @@
 --
 -- Height is counted in lines. The message area is always a whole number
 -- of lines tall and messages sit on line boundaries from the bottom up,
--- so the top line is never cut in half. Dragging the corner snaps to
--- whole lines.
+-- so the top line is never cut in half. Dragging the top-right corner
+-- snaps to whole lines.
 ---------------------------------------------------------------------------
 local host = BazChat
 local Format, History, Capture = host.Format, host.History, host.Capture
@@ -521,7 +521,7 @@ function Window.CutDivider(texture, edge)
         end
     end
     if not cut or not (atlas or file) then
-        texture:SetColorTexture(0.55, 0.43, 0.25, 0.8)
+        texture:SetColorTexture(Skin.ACCENT[1], Skin.ACCENT[2], Skin.ACCENT[3], 0.8)
         texture:SetHeight(2)
         return
     end
@@ -549,6 +549,8 @@ function Window.Dress(target, look, alpha)
             if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
                 NineSliceUtil.ApplyLayoutByName(game, "ButtonFrameTemplateNoPortrait")
             end
+            -- Retail: the same Camelot frame as Forever, in grey.
+            if BazLibShared and BazLibShared.CamelotFrame then BazLibShared.CamelotFrame(game) end
             game.bg = game:CreateTexture(nil, "BACKGROUND", nil, -6)
             game.bg:SetPoint("TOPLEFT", 4, -4)
             game.bg:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -583,6 +585,13 @@ function Window:ApplyLook()
         frame.game.divider = divider
     end
     for box in pairs(styled) do self:PlaceInput(box) end
+    -- Locked, the grip is gone and Copy takes its place in the corner.
+    local locked = host:Get("locked")
+    if grip then grip:EnableMouse(not locked) end
+    if frame.copyButton then
+        frame.copyButton:ClearAllPoints()
+        frame.copyButton:SetPoint("TOPRIGHT", tabBar, "TOPRIGHT", locked and -PAD or -PAD - 16, 0)
+    end
     self:UpdateFade()
 end
 
@@ -759,7 +768,7 @@ end
 --   game     no box of its own: the text sits on the window's background
 --   minimal  nothing at rest, a faint strip while you type
 local GAME_ART = { "Left", "Mid", "Right", "FocusLeft", "FocusMid", "FocusRight" }
-local COPPER, COPPER_LIT = { 0.55, 0.43, 0.25 }, { 0.85, 0.66, 0.38 }
+local COPPER, COPPER_LIT = Skin.ACCENT, Skin.ACCENT_LIT
 
 function Window:StyleInput(box)
     local style = styled[box]
@@ -849,16 +858,28 @@ local function Place()
     end
 end
 
--- The corner grip: width follows the mouse, height snaps to whole lines.
+-- The grip in the top-right corner: the window grows up and to the right
+-- from its bottom-left corner, which stays where it is, so the input line
+-- doesn't move. Width follows the mouse; height snaps to whole lines.
 local function BuildGrip()
     grip = CreateFrame("Button", nil, frame)
     grip:SetSize(16, 16)
-    grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, INPUT_HEIGHT + 2)
-    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -3, -3)
+    grip:SetFrameLevel(tabBar:GetFrameLevel() + 5)
+    -- The game's grip points down and right; flipped, it points up.
+    for _, set in ipairs({ "SetNormalTexture", "SetHighlightTexture", "SetPushedTexture" }) do
+        local state = set == "SetNormalTexture" and "Up" or set == "SetHighlightTexture" and "Highlight" or "Down"
+        grip[set](grip, "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-" .. state)
+    end
+    for _, art in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture(), grip:GetPushedTexture() }) do
+        art:SetTexCoord(0, 1, 1, 0)
+    end
     grip:SetScript("OnMouseDown", function(self)
         if host:Get("locked") then return end
+        -- Hold the bottom-left corner still while the size changes.
+        local left, bottom = frame:GetLeft(), frame:GetBottom()
+        frame:ClearAllPoints()
+        frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
         local scale = frame:GetEffectiveScale()
         local x, y = GetCursorPosition()
         self.start = { x = x / scale, y = y / scale, w = frame:GetWidth(), h = frame:GetHeight() }
@@ -866,7 +887,7 @@ local function BuildGrip()
             local cx, cy = GetCursorPosition()
             cx, cy = cx / scale, cy / scale
             local width = math.max(240, math.min(1000, g.start.w + (cx - g.start.x)))
-            local count = Window.LinesFor(g.start.h + (g.start.y - cy))
+            local count = Window.LinesFor(g.start.h + (cy - g.start.y))
             g.width, g.count = math.floor(width / 10 + 0.5) * 10, count
             frame:SetSize(g.width, Window.HeightFor(count))
             lines:SetHeight(count * lineHeight)
@@ -877,6 +898,10 @@ local function BuildGrip()
     grip:SetScript("OnMouseUp", function(self)
         self:SetScript("OnUpdate", nil)
         Window.dragLines = nil
+        if self.start then
+            self.start = nil
+            SavePosition()
+        end
         if self.count then
             host:Set("width", self.width)
             host:Set("lines", self.count)
@@ -911,11 +936,12 @@ function Window:Build()
     copy.text:SetText("Copy")
     copy.text:SetTextColor(0.62, 0.58, 0.5)
     copy:SetWidth(math.ceil(copy.text:GetStringWidth()) + 16)
-    copy:SetPoint("TOPRIGHT", tabBar, "TOPRIGHT", -PAD, 0)
+    copy:SetPoint("TOPRIGHT", tabBar, "TOPRIGHT", -PAD - 16, 0)
     copy:SetScript("OnClick", function() host.Copy:Open() end)
     copy:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 0.82, 0) end)
     copy:SetScript("OnLeave", function(self) self.text:SetTextColor(0.62, 0.58, 0.5) end)
     frame.copyButton = copy
+    BuildGrip()
 
     -- + after the last tab: a new chat window, named first.
     local plus = CreateFrame("Button", nil, tabBar)
@@ -976,7 +1002,6 @@ function Window:Build()
     newer:SetScript("OnLeave", function() GameTooltip:Hide() end)
     newer:Hide()
 
-    BuildGrip()
     frame:SetScript("OnUpdate", function(_, elapsed) Window:UpdateFade(elapsed) end)
 
     Place()

@@ -18,7 +18,7 @@ host:RegisterUserGuide(host.name, {
                 "**+** after the tabs makes a new one. Name it, then right-click it to choose what it shows.",
             } },
             { type = "h3", text = "Moving and sizing" },
-            { type = "paragraph", text = "Drag the empty part of the tab bar to move the window, and the bottom-right corner to resize it." },
+            { type = "paragraph", text = "Drag the empty part of the tab bar to move the window, and the top-right corner to resize it. The input line stays where it is while the window grows up and to the right." },
             { type = "note", style = "tip", text = "{setting:locked} on the General page stops it moving or resizing by accident. Dragging tabs still works." },
         } },
         { title = "Looks and size", blocks = {
