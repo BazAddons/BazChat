@@ -7,6 +7,7 @@
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazChat
 ## X-Curse-Project-ID: 1530174
+## X-Wago-ID: aN0aPA6j
 ## Category: Chat & Communication
 ## SavedVariables: BazChatDB, BazErrorsDB
 ## SavedVariablesPerCharacter: BazChatHistory, BazChatWhispers
