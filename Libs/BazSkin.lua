@@ -73,22 +73,6 @@ Skin.FILL = { 0.04, 0.035, 0.03 }
 -- The accent band's color, and brighter, for something lit up.
 Skin.ACCENT, Skin.ACCENT_LIT = { 0.55, 0.43, 0.25 }, { 0.85, 0.66, 0.38 }
 
--- On Retail the metal is grey steel, to match the game's own frames
--- there; WoW Forever keeps Camelot's copper and gold. Gold text stays gold
--- in both, as the game's own does.
-Skin.IsRetail = ((GetBuildInfo and select(4, GetBuildInfo())) or 0) >= 100000
-if Skin.IsRetail then
-    Skin.ACCENT, Skin.ACCENT_LIT = { 0.50, 0.48, 0.45 }, { 0.78, 0.76, 0.72 }
-    Skin.BORDER[2].color = { 0.50, 0.48, 0.45, 1 }
-    Skin.FILL = { 0.035, 0.035, 0.035 }
-    local c = Skin.colors
-    c.goldDim  = { 0.50, 0.48, 0.45, 1.00 }
-    c.divider  = { 0.45, 0.43, 0.40, 0.60 }
-    c.edge     = { 0.35, 0.33, 0.31, 0.60 }
-    c.bg       = { 0.035, 0.035, 0.035, 0.92 }
-    c.bgRaised = { 0.09, 0.09, 0.09, 0.88 }
-    c.bgHover  = { 0.15, 0.15, 0.15, 0.94 }
-end
 Skin.CHAMFER = 6
 
 -- How far the border reaches in: where whatever it frames should start.

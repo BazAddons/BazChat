@@ -549,8 +549,6 @@ function Window.Dress(target, look, alpha)
             if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
                 NineSliceUtil.ApplyLayoutByName(game, "ButtonFrameTemplateNoPortrait")
             end
-            -- Retail: the same Camelot frame as Forever, in grey.
-            if BazLibShared and BazLibShared.CamelotFrame then BazLibShared.CamelotFrame(game) end
             game.bg = game:CreateTexture(nil, "BACKGROUND", nil, -6)
             game.bg:SetPoint("TOPLEFT", 4, -4)
             game.bg:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -576,7 +574,7 @@ function Window:ApplyLook()
     if frame.game and not frame.game.divider then
         -- The divider above the input area: the bar under the frame's
         -- title bar, cut from the frame's own top-edge art, so it is
-        -- the same art (Camelot's gold, retail's gray) as the frame.
+        -- the same Camelot gold as the frame.
         -- Drawn under the frame's sides, so the sides cap its ends.
         local divider = frame.game:CreateTexture(nil, "ARTWORK")
         Window.CutDivider(divider, frame.game.TopEdge)
