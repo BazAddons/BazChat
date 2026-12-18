@@ -222,6 +222,17 @@ function Object:StopMovingOrSizing() self.moving = nil end
 function Object:IsMouseOver() return TestMouseOver end
 function Object:HasFocus() return self.focus end
 function Object:SetFocus() self.focus = true end
+-- Track native edit-box history separately from the addon's recall list.
+function Object:AddHistoryLine(text)
+    self.nativeHistory = self.nativeHistory or {}
+    self.nativeHistory[#self.nativeHistory + 1] = text
+end
+function Object:ClearHistory() self.nativeHistory = {} end
+function Object:SetHistoryLines(n) if n == 0 then self.nativeHistory = {} end end
+function Object:ClearFocus()
+    self.focus = false
+    if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+end
 function Object:HighlightText() self.highlighted = true end
 function Object:SetMaxLines(n) self.maxLines = n end
 function Object:SetSpacing(s) self.spacing = s end

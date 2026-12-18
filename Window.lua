@@ -724,26 +724,30 @@ local function Recall(box, key)
     box:SetCursorPosition(#text)
 end
 
-function Window.Remember(box, list)
+-- Dedicated whisper inputs only use our own list. A second copy in the
+-- native edit box can outlive a conversation on clients without ClearHistory.
+function Window.RememberLine(box, text)
+    box.bazRecallAt, box.bazDraft = nil, nil
+    local kept = box.bazRecall
+    if box.bazReplaying or not kept or type(text) ~= "string" or Format.IsSecret(text) or text == "" then return end
+    if kept[#kept] ~= text then kept[#kept + 1] = text end
+    while #kept > RECALL do table.remove(kept, 1) end
+end
+
+function Window.Remember(box, list, private)
     if not box or type(list) ~= "table" then return end
     if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
-    if box.SetHistoryLines then box:SetHistoryLines(RECALL) end
+    if not private and box.SetHistoryLines then box:SetHistoryLines(RECALL) end
     box.bazRecall = list
     if box.bazRecallHooked then return end
     box.bazRecallHooked = true
-    hooksecurefunc(box, "AddHistoryLine", function(self, text)
-        self.bazRecallAt, self.bazDraft = nil, nil
-        local kept = self.bazRecall
-        if self.bazReplaying or not kept or type(text) ~= "string" or text == "" then return end
-        if issecretvalue and issecretvalue(text) then return end
-        if kept[#kept] ~= text then kept[#kept + 1] = text end
-        while #kept > RECALL do table.remove(kept, 1) end
-    end)
+    if not private then hooksecurefunc(box, "AddHistoryLine", Window.RememberLine) end
     box:HookScript("OnArrowPressed", Recall)
     box:HookScript("OnEditFocusGained", function(self)
         if self.SetAltArrowKeyMode then self:SetAltArrowKeyMode(false) end
     end)
     box:HookScript("OnEditFocusLost", function(self) self.bazRecallAt, self.bazDraft = nil, nil end)
+    if private then return end
     box.bazReplaying = true
     for _, text in ipairs(list) do box:AddHistoryLine(text) end
     box.bazReplaying = nil

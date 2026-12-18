@@ -371,16 +371,9 @@ local function Build(key)
     input:SetScript("OnEnterPressed", function(self)
         local text = self:GetText()
         self:SetText("")
-        if text ~= "" then self:AddHistoryLine(text) end
+        Window.RememberLine(self, text)
         Send(key, text)
     end)
-    -- Up and Down bring back what was typed to this person, kept with the
-    -- conversation.
-    local saved = Store()[key]
-    if saved then
-        saved.typed = type(saved.typed) == "table" and saved.typed or {}
-        Window.Remember(input, saved.typed)
-    end
     input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     input:SetScript("OnEditFocusGained", function(self) Whispers.focused = self; Placeholder() end)
     input:SetScript("OnEditFocusLost", function(self)
@@ -511,6 +504,13 @@ end
 
 function Whispers:Open(key, focus)
     local win = windows[key] or Build(key)
+    -- Windows are reused after Forget. Attach the current conversation's
+    -- list each time, while installing the arrow handlers just once.
+    local saved = Store()[key]
+    if saved then
+        saved.typed = type(saved.typed) == "table" and saved.typed or {}
+        if win.input.bazRecall ~= saved.typed then Window.Remember(win.input, saved.typed, true) end
+    end
     Undock(key)
     self:Dress(win)
     win.title:SetText(Whispers.Title(key))
@@ -671,9 +671,39 @@ host:AddCommand("w", "open a whisper window: w Name", function(name)
 end)
 
 function Whispers:Forget()
-    BazChatWhispers = {}
+    -- A waiting conversation may not have built a window yet. Clear the
+    -- dock in one pass, without calling Title and recreating live entries.
+    wipe(docked)
+    wipe(flashing)
+    if dock then
+        for _, button in ipairs(dock.buttons or {}) do
+            button.key = nil
+            button:SetText("")
+        end
+        UpdateDock()
+    end
+    self.focused, lastLink, lastLinkTime = nil, nil, nil
+    for _, win in pairs(windows) do
+        win:Hide()
+        local input = win.input
+        input:ClearFocus()
+        input:SetText("")
+        if input.bazRecall then wipe(input.bazRecall) end
+        input.bazRecall, input.bazRecallAt, input.bazDraft = nil, nil, nil
+        -- Only this dedicated box is ours to purge. The main chat input
+        -- and its shared command history belong to the normal chat tabs.
+        local cleared = input.ClearHistory and pcall(input.ClearHistory, input)
+        if not cleared and input.SetHistoryLines then pcall(input.SetHistoryLines, input, 0) end
+        win.title:SetText("")
+        input.placeholder:SetText("")
+        for _, bubble in ipairs(win.bubbles) do
+            bubble.text:SetText("")
+            bubble.time:SetText("")
+            bubble:Hide()
+        end
+    end
     wipe(live)
-    for key in pairs(windows) do self:Close(key) end
+    wipe(Store())
 end
 
 local LOOKS = { look = true, bgOpacity = true, fontFace = true, fontSize = true, lineSpacing = true, timestamps = true }

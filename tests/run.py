@@ -29,3 +29,4 @@ for line in toc.splitlines():
     assert path.exists(), f"{line} is listed in the TOC but missing"
     run(path.read_text(encoding="utf-8"), line, private)
 lua.execute((ROOT / "tests/smoke.lua").read_text(encoding="utf-8"))
+lua.execute((ROOT / "tests/forget.lua").read_text(encoding="utf-8"))

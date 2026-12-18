@@ -62,7 +62,7 @@ Add("whispers", "whisperLines", "Messages kept per conversation", "slider", 100,
     disabled = function() return NoWindows() or not host:Get("history") end,
     desc = "Conversations are kept for each character while Keep chat after a reload is on." })
 Button("whispers", "forgetWhispers", "Forget all conversations", function() host.Whispers:Forget() end, {
-    disabled = NoWindows, confirm = true, confirmText = "Forget every kept whisper conversation for this character?",
+    disabled = NoWindows, confirm = true, confirmText = "Forget all whisper windows for this character, including messages, drafts and typed replies? General chat history is kept.",
 })
 
 Section("reset", "Start over", 90)
