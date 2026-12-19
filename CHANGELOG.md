@@ -1,7 +1,6 @@
 # BazChat
 
-## 012
+## 013
 
-WoW Forever 1.60.1 only. Retail is unsupported.
-
-- Forget all conversations now clears typed replies and drafts from whisper windows while keeping general chat history.
+- Keep your launcher choice and minimap position when upgrading from an older settings format.
+- New minimap buttons start in separate positions across Baz Addons. Your saved position and launcher choice take priority.

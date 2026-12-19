@@ -19,7 +19,10 @@ BazChat = private.BazHost:Create({
     -- in a shape this one doesn't use, so they're cleared once.
     migrate = function(db)
         if db.schema ~= 7 then
+            -- Launcher choices are independent of the old settings schema.
+            local mode, minimap, angle = db.launcherMode, db.minimap, db.minimapAngle
             wipe(db)
+            db.launcherMode, db.minimap, db.minimapAngle = mode, minimap, angle
             db.schema = 7
         end
     end,
