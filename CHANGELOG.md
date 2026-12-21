@@ -1,6 +1,6 @@
 # BazChat
 
-## Unreleased
+## 014
 
 - Share the Game frame, tab buttons and divider with BazLib. Keep chat tab ordering, unread colors and Copy actions.
 
