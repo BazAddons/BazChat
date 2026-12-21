@@ -535,13 +535,14 @@ local function Typing()
     return false
 end
 
--- Only pointing at chat brings the frame back: typing leaves it as it is.
+-- An unread whisper keeps the frame visible even away from chat.
 -- Other frames that count as chat for fading, such as the whisper tabs.
 local awakeFrames = {}
 function Window.AddAwake(other) awakeFrames[#awakeFrames + 1] = other end
 
 function Window.Awake()
     if not Fades() or frame:IsMouseOver() then return true end
+    if host.Whispers and host.Whispers.HasUnread() then return true end
     for _, other in ipairs(awakeFrames) do
         if other:IsVisible() and other:IsMouseOver() then return true end
     end

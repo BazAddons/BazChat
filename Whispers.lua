@@ -32,16 +32,11 @@ local EVENTS = {
 }
 
 local WIDTH, HEIGHT = 320, 340
-local TITLE, INPUT = 26, 30
--- One inset from every window edge for the messages and the input, deep
--- enough to clear the frame's border; the gap between the newest message
--- and the input; the room the resize grip takes in the corner; and the
--- text's inset inside the rounded input (its corner radius).
-local EDGE, ABOVE_INPUT, GRIP = 16, 12, 14
+local INPUT = 30
+-- Reserve the bottom-right corner for the shared 28-unit resize grip.
+local EDGE, ABOVE_INPUT = 16, 12
 local INPUT_TEXT = INPUT / 2
--- The title bar's controls: their size, the line through the middle of the
--- bar they center on, and the gap between them.
-local CONTROL, TITLE_MID, CONTROL_GAP = 18, 12, 4
+local CONTROL, CONTROL_GAP = 18, 4
 local BUBBLE_X, BUBBLE_Y, RADIUS = 9, 6, 9
 -- A time under a bubble: its gap from the bubble, the room it takes, and
 -- how far in from the bubble's corner it sits (clear of the rounding).
@@ -252,13 +247,7 @@ local function Place(win)
 end
 
 function Whispers:Dress(win)
-    local look = host:Get("look")
-    local alpha = tonumber(host:Get("bgOpacity")) or 0.75
-    Window.Dress(win, look, alpha)
-    if win.minimalBg then win.minimalBg:SetAlpha(alpha * 0.8) end
-    -- Inside the corner, on the title bar's middle, lined up with the input.
-    win.close:ClearAllPoints()
-    win.close:SetPoint("RIGHT", win, "TOPRIGHT", -EDGE, -TITLE_MID)
+    win.bg:SetAlpha(tonumber(host:Get("bgOpacity")) or 0.75)
     Window.StyleBoxFont(win.input)
     Window.StyleText(win.input.placeholder)
     win.input.placeholder:SetShadowOffset(0, 0)
@@ -283,23 +272,17 @@ local function Send(key, text)
 end
 
 local function Build(key)
-    local win = host:CreateWindow({ style = "thin", width = WIDTH, height = HEIGHT,
-        onMove = SavePosition })
+    local win = host:CreateWindow({ title = Whispers.Title(key), width = WIDTH, height = HEIGHT,
+        onMove = SavePosition, onClose = function() Whispers:Close(key) end })
     win.key, win.bubbles, win.offset = key, {}, 0
-    win.copper = win.bazBorder -- Window.Dress reuses this when switching looks.
     win:SetResizable(true)
     if win.SetResizeBounds then win:SetResizeBounds(220, 200, 700, 900) end
 
-    win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    win.title:SetJustifyH("LEFT")
-
-    win.close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
-    win.close:SetSize(CONTROL, CONTROL)
-    win.close:SetScript("OnClick", function() Whispers:Close(key) end)
     -- Put away: the window waits as a name above the chat window.
     win.away = CreateFrame("Button", nil, win)
+    win.away:SetFrameLevel(win.bazClose:GetFrameLevel())
     win.away:SetSize(CONTROL, CONTROL)
-    win.away:SetPoint("RIGHT", win.close, "LEFT", -CONTROL_GAP, 0)
+    win.away:SetPoint("RIGHT", win.bazClose, "LEFT", -CONTROL_GAP, 0)
     -- A drawn bar rather than a "-", which sits on the font's baseline.
     win.away.bar = win.away:CreateTexture(nil, "OVERLAY")
     win.away.bar:SetSize(8, 2)
@@ -318,12 +301,8 @@ local function Build(key)
         GameTooltip:Hide()
     end)
 
-    -- The name, in from the left edge as far as the X is from the right.
-    win.title:SetPoint("LEFT", win, "TOPLEFT", EDGE, -TITLE_MID)
-    win.title:SetPoint("RIGHT", win.away, "LEFT", -CONTROL_GAP, 0)
-
     win.area = CreateFrame("Frame", nil, win)
-    win.area:SetPoint("TOPLEFT", win, "TOPLEFT", EDGE, -(TITLE + 6))
+    win.area:SetPoint("TOPLEFT", win.content, "TOPLEFT", EDGE - 12, 0)
     win.area:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -EDGE, EDGE + INPUT + ABOVE_INPUT)
     win.area:SetClipsChildren(true)
     win.area:EnableMouse(true)
@@ -348,7 +327,7 @@ local function Build(key)
 
     local input = CreateFrame("EditBox", nil, win)
     input:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", EDGE, EDGE)
-    input:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -EDGE, EDGE)
+    input:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -36, EDGE)
     input:SetHeight(INPUT)
     input:SetAutoFocus(false)
     input:SetFontObject(ChatFontNormal)
@@ -377,15 +356,7 @@ local function Build(key)
     input:SetScript("OnTextChanged", Placeholder)
     win.input = input
 
-    local grip = CreateFrame("Button", nil, win)
-    -- Tucked into the corner, diagonal to the input's rounded end.
-    grip:SetSize(GRIP, GRIP)
-    grip:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -(EDGE - GRIP), EDGE - GRIP)
-    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
-    grip:SetScript("OnMouseUp", function() win:StopMovingOrSizing(); SavePosition(win) end)
+    win.resizeGrip = host:CreateWindowResizeGrip(win, { onFinish = SavePosition })
     win:SetScript("OnSizeChanged", function() Whispers:Render(key) end)
 
     windows[key] = win
@@ -436,9 +407,10 @@ local function DockButton(index)
     return button
 end
 
--- The tabs fade with the chat window's frame, except an unread one, which
--- stays in full view until it's opened.
+-- The tabs and chat frame fade together once all whispers are read.
 local flashing = {}
+function Whispers.HasUnread() return next(flashing) ~= nil end
+
 local function UpdateDock()
     if not dock then
         local chat = Window:Frame()
@@ -461,12 +433,11 @@ local function UpdateDock()
                 if button:IsShown() then
                     local unread = flashing[button.key]
                     TabLook(button, unread and true or false)
+                    button:SetAlpha(fade)
                     if unread then
                         button.Text:SetTextColor(1, 0.82 + 0.18 * glow, 0.3 + 0.7 * glow)
-                        button:SetAlpha(1)
                     else
                         button.Text:SetTextColor(1, 0.82, 0)
-                        button:SetAlpha(fade)
                     end
                 end
             end
@@ -507,7 +478,7 @@ function Whispers:Open(key, focus)
     end
     Undock(key)
     self:Dress(win)
-    win.title:SetText(Whispers.Title(key))
+    win:SetTitle(Whispers.Title(key))
     win.input.placeholder:SetText("Message " .. Whispers.Title(key))
     win.offset = 0
     win:Show()
@@ -688,7 +659,7 @@ function Whispers:Forget()
         -- and its shared command history belong to the normal chat tabs.
         local cleared = input.ClearHistory and pcall(input.ClearHistory, input)
         if not cleared and input.SetHistoryLines then pcall(input.SetHistoryLines, input, 0) end
-        win.title:SetText("")
+        win:SetTitle("")
         input.placeholder:SetText("")
         for _, bubble in ipairs(win.bubbles) do
             bubble.text:SetText("")
