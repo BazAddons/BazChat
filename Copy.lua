@@ -7,38 +7,22 @@
 -- one message (click its time), already selected, ready for Ctrl+C.
 ---------------------------------------------------------------------------
 local host = BazChat
-local Format, Skin = host.Format, host.BazSkin
+local Format = host.Format
 local Copy = {}
 host.Copy = Copy
 
 local box, scroll, panel
 
 local function Build()
-    panel = CreateFrame("Frame", "BazChatCopyFrame", UIParent)
-    panel:SetSize(560, 340)
-    panel:SetPoint("CENTER")
-    panel:SetFrameStrata("DIALOG")
-    panel:EnableMouse(true)
-    panel:SetMovable(true)
-    panel:RegisterForDrag("LeftButton")
-    panel:SetScript("OnDragStart", panel.StartMoving)
-    panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
-    Skin.CreateBorder(panel, { fillAlpha = 0.95 })
-    table.insert(UISpecialFrames, "BazChatCopyFrame")
-
-    panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    panel.title:SetPoint("TOPLEFT", 14, -12)
+    panel = host:CreateWindow({ name = "BazChatCopyFrame", title = "Copy chat",
+        width = 560, height = 340, strata = "DIALOG", opacity = .95 })
     panel.hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    panel.hint:SetPoint("TOPRIGHT", -36, -14)
+    panel.hint:SetPoint("BOTTOM", 0, 12)
     panel.hint:SetText("Ctrl+C to copy, Escape to close")
-
-    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButtonNoScripts")
-    close:SetPoint("TOPRIGHT", -4, -4)
-    close:SetScript("OnClick", function() panel:Hide() end)
 
     scroll = CreateFrame("ScrollFrame", nil, panel, "ScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 14, -36)
-    scroll:SetPoint("BOTTOMRIGHT", -30, 14)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 34)
     box = CreateFrame("EditBox", nil, scroll)
     box:SetMultiLine(true)
     box:SetAutoFocus(false)
@@ -70,7 +54,7 @@ end
 function Copy:Open(entry)
     if not panel then Build() end
     local text = Copy.Text(entry)
-    panel.title:SetText(entry and "Copy message" or "Copy chat")
+    panel:SetTitle(entry and "Copy message" or "Copy chat")
     box:SetText(text)
     panel:Show()
     box:SetFocus()

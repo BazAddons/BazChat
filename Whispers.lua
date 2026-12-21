@@ -283,18 +283,12 @@ local function Send(key, text)
 end
 
 local function Build(key)
-    local win = CreateFrame("Frame", nil, UIParent)
+    local win = host:CreateWindow({ style = "thin", width = WIDTH, height = HEIGHT,
+        onMove = SavePosition })
     win.key, win.bubbles, win.offset = key, {}, 0
-    win:SetFrameStrata("MEDIUM")
-    win:SetToplevel(true)
-    win:SetClampedToScreen(true)
-    win:SetMovable(true)
+    win.copper = win.bazBorder -- Window.Dress reuses this when switching looks.
     win:SetResizable(true)
     if win.SetResizeBounds then win:SetResizeBounds(220, 200, 700, 900) end
-    win:EnableMouse(true)
-    win:RegisterForDrag("LeftButton")
-    win:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePosition(self) end)
 
     win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     win.title:SetJustifyH("LEFT")

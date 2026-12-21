@@ -284,17 +284,8 @@ local buttonFor = {}     -- [tabID] = its button
 local function TabButton(id)
     local button = buttonFor[id]
     if button then return button end
-    button = CreateFrame("Button", nil, tabBar)
-    button.id = id
-    button:SetHeight(TAB_HEIGHT)
+    button = host:CreateWindowTab(tabBar, id)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    button.text = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    button.text:SetPoint("CENTER", 0, 1)
-    button.line = button:CreateTexture(nil, "ARTWORK")
-    button.line:SetHeight(2)
-    button.line:SetPoint("BOTTOMLEFT", 4, 2)
-    button.line:SetPoint("BOTTOMRIGHT", -4, 2)
-    button.line:SetColorTexture(1, 0.82, 0, 0.9)
     button:SetScript("OnClick", function(self, mouse)
         if mouse == "RightButton" then
             Capture.OpenTabMenu(self.id)
@@ -399,19 +390,7 @@ function Window:UpdateTabs()
     for _, tab in ipairs(tabs) do
         local button = TabButton(tab.id)
         used[button] = true
-        button.text:SetText(tab.name)
-        local selected = tab.id == active
-        if selected then
-            button.text:SetTextColor(1, 0.82, 0)
-        elseif unread[tab.id] then
-            button.text:SetTextColor(1, 1, 1)
-        else
-            button.text:SetTextColor(0.62, 0.58, 0.5)
-        end
-        button.line:SetShown(selected)
-        local width = math.ceil(button.text:GetStringWidth()) + 16
-        button:SetWidth(width)
-        button.w = width
+        local width = button:SetTabState(tab.name, tab.id == active, unread[tab.id])
         -- A tab that just appeared, or whose place changed while nothing is
         -- being dragged, goes straight there; while dragging, they slide.
         local fresh = not button:IsShown() or button.x == nil
@@ -496,42 +475,6 @@ function Window.TabButtons() return tabButtons end
 -- The frame and its looks
 ---------------------------------------------------------------------------
 
--- Where the bar under the title sits in each top-edge art, as a share of
--- the art's height, plus its height on screen:
---   Camelot's gold art: sheet rows 203-393 of 512; the bar is rows 274-290
---   the game's gray art: sheet rows 1-151 of 256; the bar is rows 66-86
--- The game reports the edge's rows either within the whole sheet or, for
--- an edge that tiles, as 0 to 1 within the piece itself. Within the
--- sheet, the art is known by how much of it the edge covers; within the
--- piece, by its file.
-local DIVIDER_CUTS = {
-    { file = 8069118, share = 190 / 512, from = 71 / 190, to = 87 / 190, height = 8 },
-    { file = 2406987, share = 150 / 256, from = 65 / 150, to = 85 / 150, height = 10 },
-}
-
-function Window.CutDivider(texture, edge)
-    local _, top, bottom, cut
-    if edge then _, top, _, bottom = edge:GetTexCoord() end
-    local atlas = edge and edge.GetAtlas and edge:GetAtlas()
-    local file = edge and (edge:GetTextureFileID() or edge:GetTexture())
-    if top and bottom then
-        local whole = math.abs((bottom - top) - 1) < 0.001
-        for _, c in ipairs(DIVIDER_CUTS) do
-            if (whole and file == c.file) or (not whole and math.abs((bottom - top) - c.share) < 0.02) then cut = c end
-        end
-    end
-    if not cut or not (atlas or file) then
-        texture:SetColorTexture(Skin.ACCENT[1], Skin.ACCENT[2], Skin.ACCENT[3], 0.8)
-        texture:SetHeight(2)
-        return
-    end
-    if atlas then texture:SetAtlas(atlas) else texture:SetTexture(file) end
-    -- The edge tiles across, so only its rows are taken; the art spans its
-    -- sheet's full width.
-    texture:SetTexCoord(0, 1, top + (bottom - top) * cut.from, top + (bottom - top) * cut.to)
-    texture:SetHeight(cut.height)
-end
-
 -- Dresses any BazChat frame (the window, a whisper window) in a look.
 -- Each look's art is made once, then shown or hidden.
 function Window.Dress(target, look, alpha)
@@ -542,21 +485,7 @@ function Window.Dress(target, look, alpha)
         target.copper:Show()
         target.copper:SetLook(1, alpha)
     elseif look == "game" then
-        if not target.game then
-            local game = CreateFrame("Frame", nil, target, "NineSlicePanelTemplate")
-            game:SetAllPoints(target)
-            game:SetFrameLevel(target:GetFrameLevel())
-            if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
-                NineSliceUtil.ApplyLayoutByName(game, "ButtonFrameTemplateNoPortrait")
-            end
-            game.bg = game:CreateTexture(nil, "BACKGROUND", nil, -6)
-            game.bg:SetPoint("TOPLEFT", 4, -4)
-            game.bg:SetPoint("BOTTOMRIGHT", -4, 4)
-            game.bg:SetColorTexture(0.06, 0.06, 0.07, 1)
-            target.game = game
-        end
-        target.game:Show()
-        target.game.bg:SetAlpha(alpha)
+        target.game = host:AttachGameFrame(target, alpha)
     end
     target.minimalBg = target.minimalBg or target:CreateTexture(nil, "BACKGROUND", nil, -7)
     target.minimalBg:SetAllPoints(target)
@@ -572,12 +501,7 @@ function Window:ApplyLook()
     local look = host:Get("look")
     Window.Dress(frame, look, tonumber(host:Get("bgOpacity")) or 0.75)
     if frame.game and not frame.game.divider then
-        -- The divider above the input area: the bar under the frame's
-        -- title bar, cut from the frame's own top-edge art, so it is
-        -- the same Camelot gold as the frame.
-        -- Drawn under the frame's sides, so the sides cap its ends.
-        local divider = frame.game:CreateTexture(nil, "ARTWORK")
-        Window.CutDivider(divider, frame.game.TopEdge)
+        local divider = host:CreateWindowDivider(frame.game, frame.game.TopEdge)
         divider:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, INPUT_HEIGHT + 2)
         divider:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, INPUT_HEIGHT + 2)
         frame.game.divider = divider
@@ -920,10 +844,7 @@ function Window:Build()
     frame:SetMovable(true)
     frame:EnableMouse(true)
 
-    tabBar = CreateFrame("Frame", nil, frame)
-    tabBar:SetPoint("TOPLEFT", 0, 0)
-    tabBar:SetPoint("TOPRIGHT", 0, 0)
-    tabBar:SetHeight(TAB_HEIGHT)
+    tabBar = host:CreateWindowTabBar(frame)
     tabBar:EnableMouse(true)
     tabBar:RegisterForDrag("LeftButton")
     tabBar:SetScript("OnDragStart", function() if not host:Get("locked") then frame:StartMoving() end end)

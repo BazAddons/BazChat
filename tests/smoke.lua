@@ -153,8 +153,12 @@ local one = { t = t, text = "|Hplayer:Rhea|h[Rhea]|h: hi", r = 1, g = 1, b = 1 }
 host:Set("timestamps", "24h")
 check(Copy.Text(one) == "19:58  [Rhea]: hi", "one message copied with its time")
 Copy:Open(one)
+check(BazChatCopyFrame.NineSlice.layout == "ButtonFrameTemplateNoPortrait" and not BazChatCopyFrame.bazBorder,
+    "copy uses the standard options frame")
+check(BazChatCopyFrame.TitleText:GetText() == "Copy message" and BazChatCopyFrame.bazClose:IsShown(), "single message title and X")
 check(Copy:IsShown() and Copy.text == "19:58  [Rhea]: hi", "copy box opens with it")
 Copy:Open()
+check(BazChatCopyFrame.TitleText:GetText() == "Copy chat", "same standard frame for the whole tab")
 check(Copy.text:find("Baz has come online.", 1, true), "whole tab copied")
 
 -- History: kept per tab, trimmed, secrets never kept.
@@ -174,7 +178,7 @@ check(next(BazChatHistory) == nil, "turning history off clears it")
 
 -- Looks.
 host:Set("look", "game")
-check(frame.game and frame.game.layout == "ButtonFrameTemplateNoPortrait" and frame.game:IsShown(), "game frame look")
+check(frame.game and frame.bazGame == frame.game and frame.game.layout == "ButtonFrameTemplateNoPortrait" and frame.game:IsShown(), "game frame look")
 check(ChatFrame1EditBox.points[1][5] == 2, "game frame: input text centered in its dark space")
 check(frame:GetHeight() == Window.HeightFor(tonumber(host:Get("lines"))) and Window.LinesFor(frame:GetHeight()) == tonumber(host:Get("lines")),
     "game frame: room above the divider, still whole lines")
@@ -304,9 +308,9 @@ Errors:OnEvent("ADDON_LOADED", "OldAddon")
 check(OldAddonDevDB == nil and Errors:List()[1].message == "from before" and Errors:List()[1].count == 3, "old reports taken over")
 -- The window and the commands.
 host:Command("errors")
-check(BazErrorsFrame and BazErrorsFrame.content:find("Baz error report", 1, true), "report window opens")
+check(BazErrorsFrame and BazErrorsFrame.bazClose and BazErrorsFrame.reportText:find("Baz error report", 1, true), "report window opens")
 host:Command("errors all")
-check(BazErrorsFrame.content:find("------------------------------", 1, true), "all reports at once")
+check(BazErrorsFrame.reportText:find("------------------------------", 1, true), "all reports at once")
 host:Command("errors clear")
 check(#Errors:List() == 0, "cleared")
 
@@ -322,13 +326,13 @@ TestCursorX, TestCursorY = dragged.x + 5, 300
 dragged.scripts.OnDragStart(dragged)
 -- Moved a little at a time, as a hand does; the dragged tab keeps its
 -- name and the order changes once, not back and forth.
-local name = dragged.text:GetText()
+local name = dragged.label:GetText()
 local flips, last = 0, Window.TabList()[1].id
 for step = 1, 60 do
     TestCursorX = dragged.x + 5 + step * 4
     TestCursorY = 300 + step * 7
     TestAdvance(1 / 60)
-    check(dragged.id == firstID and dragged.text:GetText() == name, "the dragged tab keeps its name")
+    check(dragged.id == firstID and dragged.label:GetText() == name, "the dragged tab keeps its name")
     if Window.TabList()[1].id ~= last then flips = flips + 1; last = Window.TabList()[1].id end
 end
 check(flips == 1, "the order changed once, no jitter")
@@ -360,6 +364,12 @@ host:Set("history", true)
 local sounds = TestSoundsPlayed or 0
 TestWhisper("CHAT_MSG_WHISPER", "hey, are you around for the dungeon later tonight? we need a healer", "Thrall-Camelot")
 local thrall = Whispers:Window("p:thrall-camelot")
+check(thrall.bazBorder and thrall.copper == thrall.bazBorder, "whisper reuses the thin window border")
+for _, look in ipairs({"game", "minimal", "copper"}) do
+    Window.Dress(thrall, look, .64)
+    check(thrall.bazBorder:IsShown() == (look == "copper"), "only copper shows the thin border")
+end
+Whispers:Dress(thrall)
 check(thrall and thrall:IsShown() and thrall.title:GetText() == "Thrall", "a new whisper opens its window")
 check(thrall.bubbles[1]:IsShown() and thrall.bubbles[1]:GetPoint(1) == "BOTTOMLEFT", "theirs on the left")
 check(TestFilters.CHAT_MSG_WHISPER(nil, "CHAT_MSG_WHISPER", "x", "Thrall-Camelot") == true, "left out of the chat tabs")
