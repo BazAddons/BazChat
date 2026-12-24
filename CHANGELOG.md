@@ -1,3 +1,8 @@
+# BazChat 017
+
+- Hold Shift to drag a locked chat window while keeping tab reordering available.
+- Includes updated BazLib bar textures.
+
 # BazChat 016
 
 - You can drag the game’s Settings window by its title bar and click it to bring it to the front.
