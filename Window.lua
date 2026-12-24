@@ -294,8 +294,14 @@ local function TabButton(id)
         end
     end)
     button:RegisterForDrag("LeftButton")
-    button:SetScript("OnDragStart", function(self) Window:StartTabDrag(self) end)
-    button:SetScript("OnDragStop", function(self) Window:EndTabDrag(self) end)
+    button:SetScript("OnDragStart", function(self)
+        if IsShiftKeyDown() then tabBar:GetScript("OnDragStart")(tabBar)
+        else Window:StartTabDrag(self) end
+    end)
+    button:SetScript("OnDragStop", function(self)
+        tabBar:GetScript("OnDragStop")(tabBar)
+        Window:EndTabDrag(self)
+    end)
     buttonFor[id] = button
     tabButtons[#tabButtons + 1] = button
     return button
@@ -848,8 +854,20 @@ function Window:Build()
     tabBar = host:CreateWindowTabBar(frame)
     tabBar:EnableMouse(true)
     tabBar:RegisterForDrag("LeftButton")
-    tabBar:SetScript("OnDragStart", function() if not host:Get("locked") then frame:StartMoving() end end)
-    tabBar:SetScript("OnDragStop", function() frame:StopMovingOrSizing(); SavePosition() end)
+    local moving
+    tabBar:SetScript("OnDragStart", function()
+        if moving or not host.CanMoveWindow(host:Get("locked")) then return end
+        frame:StartMoving()
+        moving = true
+    end)
+    local function FinishMove()
+        if not moving then return end
+        moving = nil
+        frame:StopMovingOrSizing()
+        SavePosition()
+    end
+    tabBar:SetScript("OnDragStop", FinishMove)
+    tabBar:HookScript("OnHide", FinishMove)
     tabBar:SetScript("OnUpdate", function(_, elapsed) Window:SlideTabs(elapsed) end)
 
     -- Copy, at the right end of the tabs.

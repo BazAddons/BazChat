@@ -272,6 +272,7 @@ STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 -- The game frame's top edge is Camelot's gold art: sheet rows 203-393 of 512.
 NineSliceUtil = { ApplyLayoutByName = function(f, name)
     f.layout = name
+    f.TopLeftCorner, f.TopRightCorner = f:CreateTexture(), f:CreateTexture()
     f.TopEdge = f:CreateTexture()
     f.TopEdge.GetTextureFileID = function() return 8069118 end
     f.TopEdge.GetAtlas = function() return "_UI-Frame-Metal-EdgeTop" end

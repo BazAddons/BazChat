@@ -322,6 +322,14 @@ check(#tabList >= 2, "two tabs to drag")
 local firstID, secondID = tabList[1].id, tabList[2].id
 local buttons = Window.TabButtons()
 local dragged = buttons[1]
+host:Set("locked", true)
+TestShift = true
+dragged.scripts.OnDragStart(dragged)
+check(frame.moving and not Window.Dragging(), "Shift-drag moves locked chat without reordering")
+TestShift = false
+dragged.scripts.OnDragStop(dragged)
+check(not frame.moving and host:Get("locked"), "Chat stays locked after moving")
+host:Set("locked", false)
 TestCursorX, TestCursorY = dragged.x + 5, 300
 dragged.scripts.OnDragStart(dragged)
 -- Moved a little at a time, as a hand does; the dragged tab keeps its

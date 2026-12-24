@@ -19,7 +19,7 @@ host:RegisterUserGuide(host.name, {
             } },
             { type = "h3", text = "Moving and sizing" },
             { type = "paragraph", text = "Drag the empty part of the tab bar to move the window, and the top-right corner to resize it. The input line stays where it is while the window grows up and to the right." },
-            { type = "note", style = "tip", text = "{setting:locked} on the General page stops it moving or resizing by accident. Dragging tabs still works." },
+            { type = "note", style = "tip", text = "{setting:locked} on the General page stops it moving or resizing by accident. Shift-drag the tab bar to move while locked. Drag tabs normally to reorder them." },
         } },
         { title = "Looks and size", blocks = {
             { type = "table", columns = { "Look", "What it is" }, rows = {
