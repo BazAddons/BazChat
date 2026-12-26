@@ -1,3 +1,7 @@
+# BazChat 018
+
+- Added a little more left padding to game-style chat, with or without timestamps.
+
 # BazChat 017
 
 - Hold Shift to drag a locked chat window while keeping tab reordering available.

@@ -183,9 +183,14 @@ check(ChatFrame1EditBox.points[1][5] == 2, "game frame: input text centered in i
 check(frame:GetHeight() == Window.HeightFor(tonumber(host:Get("lines"))) and Window.LinesFor(frame:GetHeight()) == tonumber(host:Get("lines")),
     "game frame: room above the divider, still whole lines")
 host:Set("timestamps", "none")
-check(Window:Lines().points[1][4] == 14, "game frame, no times: messages stand off the frame's side")
+local firstRow = Window:Rows()[1]
+check(area.points[1][4] == 14 and firstRow.text.points[1][4] == 0 and not firstRow.time:IsShown(),
+    "game frame, no times: messages start at the inset")
 host:Set("timestamps", "24h")
-check(Window:Lines().points[1][4] == 8, "game frame, times: the time column leaves the room")
+local column = firstRow.text.points[1][4]
+check(area.points[1][4] == 14 and area.points[2][4] == -8, "game frame: inset the time column and keep the right edge")
+check(firstRow.time:IsShown() and firstRow.time.points[1][4] == -column and column - firstRow.time:GetWidth() == 8,
+    "time and wrapped message keep their shared alignment and gap")
 local cut = frame.game.divider.coords
 check(frame.game.divider.atlas == "_UI-Frame-Metal-EdgeTop" and math.abs(cut[3] - 71 / 190) < 0.001 and math.abs(cut[4] - 87 / 190) < 0.001,
     "game frame: the bar under the title, cut from the frame's own gold art")

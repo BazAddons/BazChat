@@ -763,11 +763,8 @@ function Window:Layout()
     self:Measure()
     local count = tonumber(host:Get("lines")) or 12
     frame:SetSize(tonumber(host:Get("width")) or 440, Window.HeightFor(count))
-    -- The game frame's side is thick. With times shown, they stand off it
-    -- by the room their column leaves; with none, the messages are moved
-    -- in to start about where the times did.
-    local left = PAD
-    if host:Get("look") == "game" and timeWidth == 0 then left = PAD + 6 end
+    -- Keep the first column clear of the game frame's thick left edge.
+    local left = PAD + (host:Get("look") == "game" and 6 or 0)
     lines:ClearAllPoints()
     lines:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -(TAB_HEIGHT + PAD))
     lines:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(TAB_HEIGHT + PAD))
